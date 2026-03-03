@@ -1,0 +1,184 @@
+version: '3.8'
+
+services:
+  node1:
+    image: mariadb:11.8.5
+    container_name: node1
+    hostname: node1
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MARIADB_DATABASE}
+      - MYSQL_USER=${MARIADB_USER}
+      - MYSQL_PASSWORD=${MARIADB_PASSWORD}
+      - GALERA_BOOTSTRAP=${GALERA_BOOTSTRAP:-true}
+    volumes:
+      - ./mariadb/node-1/data:/var/lib/mysql
+      - ./mariadb/node-1/config/my.cnf:/etc/mysql/my.cnf:ro
+      - ./init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./init-scripts:/scripts:ro
+    ports:
+      - "3307:3306"
+    networks:
+      - mariadb-galera
+    command: ["sh", "-c", "if [ \"$GALERA_BOOTSTRAP\" = \"true\" ]; then /usr/local/bin/docker-entrypoint.sh mariadbd --wsrep-new-cluster; else /usr/local/bin/docker-entrypoint.sh mariadbd; fi"]
+    restart: always
+
+  node2:
+    image: mariadb:11.8.5
+    container_name: node2
+    hostname: node2
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - ./mariadb/node-2/data:/var/lib/mysql
+      - ./mariadb/node-2/config/my.cnf:/etc/mysql/my.cnf:ro
+      - ./init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3308:3306"
+    networks:
+      - mariadb-galera
+    depends_on:
+      - node1
+    restart: always
+
+  node3:
+    image: mariadb:11.8.5
+    container_name: node3
+    hostname: node3
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - ./mariadb/node-3/data:/var/lib/mysql
+      - ./mariadb/node-3/config/my.cnf:/etc/mysql/my.cnf:ro
+      - ./init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3309:3306"
+    networks:
+      - mariadb-galera
+    depends_on:
+      - node1
+    restart: always
+
+  node-ro:
+    image: mariadb:11.8.5
+    container_name: node-ro
+    hostname: node-ro
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - ./mariadb/node-ro/data:/var/lib/mysql
+      - ./mariadb/node-ro/config/my.cnf:/etc/mysql/my.cnf:ro
+      - ./init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3310:3306"
+    networks:
+      - mariadb-galera
+    depends_on:
+      - node1
+    restart: always
+
+  standalone-db:
+    image: mariadb:11.8.5
+    container_name: standalone-db
+    hostname: standalone-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=legacy_data
+      - MYSQL_USER=${MARIADB_USER}
+      - MYSQL_PASSWORD=${MARIADB_PASSWORD}
+    volumes:
+      - ./mariadb/standalone/data:/var/lib/mysql
+      - ./mariadb/standalone/config/my.cnf:/etc/mysql/my.cnf:ro
+      - ./init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3311:3306"
+    networks:
+      - mariadb-galera
+    restart: always
+
+  node4:
+    image: mariadb:11.8.5
+    container_name: node4
+    hostname: node4
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - ./mariadb/node-4/data:/var/lib/mysql
+      - ./mariadb/node-4/config/my.cnf:/etc/mysql/my.cnf:ro
+      - ./init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3312:3306"
+    networks:
+      - mariadb-galera
+    restart: always
+
+  node5:
+    image: mariadb:11.8.5
+    container_name: node5
+    hostname: node5
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - ./mariadb/node-5/data:/var/lib/mysql
+      - ./mariadb/node-5/config/my.cnf:/etc/mysql/my.cnf:ro
+      - ./init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3313:3306"
+    networks:
+      - mariadb-galera
+    restart: always
+
+  api:
+    build:
+      context: .
+      dockerfile: api.Dockerfile
+    container_name: galera-api
+    ports:
+      - "3000:3000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ..:/app
+      - /app/node_modules
+    command: sh -c "npm install && node src/app.js"
+    environment:
+      - DB_USER=${MARIADB_USER}
+      - DB_PASSWORD=${MARIADB_PASSWORD}
+      - DB_DATABASE=${MARIADB_DATABASE}
+      - DB_HOST_NODE1=node1
+      - DB_PORT_NODE1=3306
+      - DB_HOST_NODE2=node2
+      - DB_PORT_NODE2=3306
+      - DB_HOST_NODE3=node3
+      - DB_PORT_NODE3=3306
+      - DB_HOST_RO=node-ro
+      - DB_PORT_RO=3306
+      - DB_HOST_STANDALONE=standalone-db
+      - DB_HOST_NODE4=node4
+      - DB_HOST_NODE5=node5
+    networks:
+      - mariadb-galera
+    depends_on:
+      - node1
+    restart: always
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard.Dockerfile
+    container_name: galera-dashboard
+    volumes:
+      - ../src/dashboard:/app
+      - /app/node_modules
+    command: sh -c "npm install && npm run dev -- --host"
+    ports:
+      - "5173:5173"
+    networks:
+      - mariadb-galera
+    depends_on:
+      - api
+    restart: always
+
+networks:
+  mariadb-galera:
+    name: mariadb-galera
+    driver: bridge
