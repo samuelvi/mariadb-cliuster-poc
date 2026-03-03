@@ -20,6 +20,7 @@ Keep `PROJECT_CONTEXT.md` as the canonical source of truth for humans and AI. An
 3. Keep dates and verification evidence concrete (commands + outcomes).
 4. Ensure links to docs/scripts still resolve.
 5. If docs were reorganized, reflect the new structure and archive decisions.
+6. If any frontend file changed, run a fresh frontend build (`npm run build` in `src/dashboard`) before claiming completion.
 
 ## Scope Rules
 - `PROJECT_CONTEXT.md` is authoritative over older narrative docs.
@@ -31,3 +32,4 @@ Before claiming completion, confirm:
 - `PROJECT_CONTEXT.md` matches implemented code/tests/docs.
 - Any new script/test/doc is referenced in context when relevant.
 - Stale claims were removed or corrected.
+- Frontend changes are visible in runtime (build executed and relevant container/process restarted if needed).

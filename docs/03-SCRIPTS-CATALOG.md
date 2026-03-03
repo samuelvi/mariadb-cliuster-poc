@@ -4,35 +4,35 @@ Este catálogo centraliza los scripts operativos del laboratorio MariaDbCluster,
 
 ## 1. Scripts de orquestación y diagnóstico
 
-### `docker/init-scripts/validate-cluster.sh`
+### `scripts/cluster/validate-cluster.sh`
 - Propósito: validar el estado de sincronización de todos los nodos conocidos.
 - Uso:
 ```bash
-docker exec -it node1 bash /scripts/validate-cluster.sh
+docker exec -it node1 bash /scripts/cluster/validate-cluster.sh
 ```
 - Salida esperada: estado por nodo (`Synced`, `OFF (Standalone)`, `Unreachable/Down`).
 
-### `docker/init-scripts/health-check.sh`
+### `scripts/cluster/health-check.sh`
 - Propósito: healthcheck específico por nodo.
 - Uso:
 ```bash
-bash /app/docker/init-scripts/health-check.sh node1
+bash /app/scripts/cluster/health-check.sh node1
 ```
 - Criterio:
   - Para nodos Galera: `wsrep_local_state_comment` en `Synced` o `Donor/Desynced`.
   - Para `node-ro`: responde `SELECT 1`.
 
-### `docker/init-scripts/disaster-recovery.sh`
+### `scripts/cluster/disaster-recovery.sh`
 - Propósito: recuperación global tras desastre/split severo.
 - Uso:
 ```bash
-bash /app/docker/init-scripts/disaster-recovery.sh
+bash /app/scripts/cluster/disaster-recovery.sh
 ```
 - Efecto: fuerza bootstrap en `node1`, levanta `node2`,`node3`,`node-ro` y restaura base mínima si detecta esquema vacío.
 
 ## 2. Scripts reutilizables de gestión de nodos
 
-Ruta base: `docker/node-actions/`
+Ruta base: `scripts/node-actions/`
 
 ### `common.sh`
 - Propósito: utilidades compartidas (validación de nodos y resolución de rutas de config/data).
@@ -43,7 +43,7 @@ Ruta base: `docker/node-actions/`
 - Propósito: iniciar un nodo de forma controlada.
 - Uso:
 ```bash
-sh /app/docker/node-actions/start-node.sh node2
+sh /app/scripts/node-actions/start-node.sh node2
 ```
 - Notas:
   - Ajusta `safe_to_bootstrap` según contexto para reducir riesgo de bootstrap incorrecto.
@@ -52,21 +52,21 @@ sh /app/docker/node-actions/start-node.sh node2
 - Propósito: parada ordenada de nodo.
 - Uso:
 ```bash
-sh /app/docker/node-actions/stop-node.sh node2
+sh /app/scripts/node-actions/stop-node.sh node2
 ```
 
 ### `crash-node.sh`
 - Propósito: simular crash abrupto (`SIGKILL`).
 - Uso:
 ```bash
-sh /app/docker/node-actions/crash-node.sh node2
+sh /app/scripts/node-actions/crash-node.sh node2
 ```
 
 ### `wipe-node.sh`
 - Propósito: simular pérdida total de datos del nodo.
 - Uso:
 ```bash
-sh /app/docker/node-actions/wipe-node.sh node2
+sh /app/scripts/node-actions/wipe-node.sh node2
 ```
 - Efecto: mata el contenedor (si está activo) y elimina contenido de `docker/mariadb/<node>/data`.
 
@@ -74,7 +74,7 @@ sh /app/docker/node-actions/wipe-node.sh node2
 - Propósito: unir nodos de expansión al clúster.
 - Uso:
 ```bash
-sh /app/docker/node-actions/join-node.sh node4
+sh /app/scripts/node-actions/join-node.sh node4
 ```
 - Restricciones:
   - Solo permite `node4` y `node5`.
@@ -117,6 +117,6 @@ node tests/run-all.js
   - one-shot (si ya unido devuelve conflicto)
 
 ## 5. Mantenimiento recomendado
-- Toda nueva operación crítica de nodo debe añadirse primero como script en `docker/node-actions/`.
+- Toda nueva operación crítica de nodo debe añadirse primero como script en `scripts/node-actions/`.
 - La API debe permanecer como capa de orquestación delgada (validación + invocación de script).
 - Este catálogo debe actualizarse en el mismo cambio que añada/modifique scripts.

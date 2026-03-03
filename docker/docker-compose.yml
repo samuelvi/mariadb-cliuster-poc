@@ -15,12 +15,12 @@ services:
       - ./mariadb/node-1/data:/var/lib/mysql
       - ./mariadb/node-1/config/my.cnf:/etc/mysql/my.cnf:ro
       - ./init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - ./init-scripts:/scripts:ro
+      - ../scripts:/scripts:ro
     ports:
       - "3307:3306"
     networks:
       - mariadb-galera
-    command: ["sh", "-c", "if [ \"$GALERA_BOOTSTRAP\" = \"true\" ]; then /usr/local/bin/docker-entrypoint.sh mariadbd --wsrep-new-cluster; else /usr/local/bin/docker-entrypoint.sh mariadbd; fi"]
+    command: ["sh", "-c", "if [ \"$$GALERA_BOOTSTRAP\" = \"true\" ]; then /usr/local/bin/docker-entrypoint.sh mariadbd --wsrep-new-cluster; else /usr/local/bin/docker-entrypoint.sh mariadbd; fi"]
     restart: always
 
   node2:

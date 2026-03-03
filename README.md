@@ -47,6 +47,7 @@ The dashboard allows you to:
 
 ## 📁 Structure
 - `/docker`: MariaDB infrastructure and config.
+- `/scripts`: Operational scripts reusable in production-style environments.
 - `/src`: Node.js API and Dashboard source code.
 - `/tests`: Automated failure simulation suite.
 - `Makefile`: Full automation entry point.

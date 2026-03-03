@@ -12,7 +12,9 @@ const execFilePromise = util.promisify(execFile);
 const app = express();
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DOCS_DIR = path.join(ROOT_DIR, 'docs');
-const NODE_ACTIONS_DIR = path.join(ROOT_DIR, 'docker', 'node-actions');
+const SCRIPTS_DIR = path.join(ROOT_DIR, 'scripts');
+const NODE_ACTIONS_DIR = path.join(SCRIPTS_DIR, 'node-actions');
+const CLUSTER_SCRIPTS_DIR = path.join(SCRIPTS_DIR, 'cluster');
 const NODE_ACTION_SCRIPTS = {
   start: 'start-node.sh',
   stop: 'stop-node.sh',
@@ -155,7 +157,7 @@ app.post('/api/cluster/reset', async (req, res) => {
 // 3.6 Disaster Recovery
 app.post('/api/cluster/recover', async (req, res) => {
   try {
-    await execPromise(`bash /app/docker/init-scripts/disaster-recovery.sh`);
+    await execPromise(`bash ${path.join(CLUSTER_SCRIPTS_DIR, 'disaster-recovery.sh')}`);
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -219,6 +221,7 @@ app.get('/api/nodes/stats', async (req, res) => {
   for (const id of nodeIds) {
     const folderName = getFolderName(id);
     let isGaleraEnabled = false;
+    let runtimeWsrepOn = null;
     try {
       // Check config file even if node is down
       const { stdout: configContent } = await execPromise(`cat /app/docker/mariadb/${folderName}/config/my.cnf 2>/dev/null || echo ""`);
@@ -248,7 +251,8 @@ app.get('/api/nodes/stats', async (req, res) => {
       let syncStatus = 'N/A';
       if (id.startsWith('node') && id !== 'node-ro') {
         const [onRows] = await pools[id].query("SHOW VARIABLES LIKE 'wsrep_on'");
-        if (onRows[0]?.Value === 'OFF') {
+        runtimeWsrepOn = onRows[0]?.Value || null;
+        if (runtimeWsrepOn === 'OFF') {
           syncStatus = 'OFF (Standalone)';
         } else {
           const [statusRows] = await pools[id].query("SHOW STATUS LIKE 'wsrep_local_state_comment'");
@@ -261,12 +265,13 @@ app.get('/api/nodes/stats', async (req, res) => {
         syncStatus = 'Standalone';
       }
 
+      const canJoin = isJoinableExpansionNode(id) && (runtimeWsrepOn === null ? !isGaleraEnabled : runtimeWsrepOn === 'OFF');
       stats[id] = { 
         status: 'online', 
         row_count: countRows[0].count, 
         sync_status: syncStatus,
         is_galera: isGaleraEnabled || (syncStatus !== 'OFF (Standalone)' && syncStatus !== 'Standalone'),
-        can_join: isJoinableExpansionNode(id) && !isGaleraEnabled,
+        can_join: canJoin,
         data: dataRows 
       };
     } catch (err) {

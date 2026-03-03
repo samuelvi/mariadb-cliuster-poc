@@ -28,7 +28,7 @@ restart: ## Restart full stack
 	cd $(DOCKER_DIR) && docker-compose restart
 
 status: ## Validate quorum and sync status
-	docker exec -it node1 bash /scripts/validate-cluster.sh
+	docker exec -it node1 bash /scripts/cluster/validate-cluster.sh
 
 logs: ## Show all logs (DB + API)
 	cd $(DOCKER_DIR) && docker-compose logs -f

@@ -5,34 +5,34 @@ Este archivo define las skills recomendadas para trabajar en `MariaDbCluster`.
 ## Local Skill (Project-specific)
 
 ### `project-context-maintainer`
-- Ruta: `.codex/skills/project-context-maintainer/SKILL.md`
+- Ruta: `.skills/project-context-maintainer/SKILL.md`
 - Uso: siempre que cambie comportamiento, arquitectura, scripts, tests o docs.
 - Regla de proyecto: tras cada petición que altere el sistema, actualizar `PROJECT_CONTEXT.md` en el mismo turno.
 
 ## Recommended Global Skills
 
 ### `skill-creator`
-- Ruta: `/Users/work/.codex/skills/.system/skill-creator/SKILL.md`
+- Ruta: `.skills/skill-creator/SKILL.md`
 - Uso: crear o mejorar skills reutilizables.
 
 ### `writing-skills`
-- Ruta: `/Users/work/.codex/superpowers/skills/writing-skills/SKILL.md`
+- Ruta: `.skills/writing-skills/SKILL.md`
 - Uso: diseñar skills con enfoque práctico y validable.
 
 ### `test-driven-development`
-- Ruta: `/Users/work/.codex/skills/test-driven-development/SKILL.md`
+- Ruta: `.skills/test-driven-development/SKILL.md`
 - Uso: cambios funcionales con ciclo red-green-refactor.
 
 ### `verification-before-completion`
-- Ruta: `/Users/work/.codex/skills/verification-before-completion/SKILL.md`
+- Ruta: `.skills/verification-before-completion/SKILL.md`
 - Uso: no declarar éxito sin evidencia ejecutada.
 
 ### `systematic-debugging`
-- Ruta: `/Users/work/.codex/skills/systematic-debugging/SKILL.md`
+- Ruta: `.skills/systematic-debugging/SKILL.md`
 - Uso: cuando haya fallos inesperados en API, cluster o tests.
 
 ### `requesting-code-review`
-- Ruta: `/Users/work/.codex/skills/requesting-code-review/SKILL.md`
+- Ruta: `.skills/requesting-code-review/SKILL.md`
 - Uso: antes de cerrar cambios de alcance medio/alto.
 
 ## Practical Sequence for This Repo
@@ -47,3 +47,7 @@ Si se toca cualquiera de estos directorios, revisar impacto en `PROJECT_CONTEXT.
 - `docker/`
 - `tests/`
 - `docs/`
+
+## Compatibility
+- `.codex` es un enlace simbólico a `.skills`.
+- Cualquier referencia heredada a `.codex/...` sigue resolviendo al mismo contenido.
